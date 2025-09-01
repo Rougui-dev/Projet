@@ -35,6 +35,8 @@ const Connexion = () => {
         const data = await response.json();
         console.log('Connexion réussie:', data);
         setError(''); // Réinitialiser l'erreur en cas de succès
+        // Stocker le token dans localStorage
+        localStorage.setItem('token', data.token);
         // Redirection vers le tableau de bord
         navigate('/dashboard');
       } else {

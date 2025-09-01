@@ -13,6 +13,12 @@ const protect = asyncHandler(async (req, res, next) => {
       // Get token from header
       token = req.headers.authorization.split(' ')[1];
 
+      // Check if token is present and valid
+      if (!token || typeof token !== 'string') {
+        res.status(401);
+        throw new Error('Token manquant ou invalide');
+      }
+
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 

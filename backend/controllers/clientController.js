@@ -35,7 +35,7 @@ const getClient = asyncHandler(async (req, res) => {
 const createClient = asyncHandler(async (req, res) => {
   const { nom, prenom, email, telephone, adresse, taille, description, mesures } = req.body;
 
-  if (!nom || !prenom || !email || !telephone || !adresse) {
+  if (!nom || !prenom || !email || !telephone || !adresse || !taille) {
     res.status(400);
     throw new Error('Please provide all required fields');
   }

@@ -1,9 +1,116 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import apiRequest from "../utils/api";
 
 export default function Clients() {
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [showClientForm, setShowClientForm] = useState(false);
   const [showMesureForm, setShowMesureForm] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
   const [mesures, setMesures] = useState([{ type: "", valeur: "" }]);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    nom: '',
+    prenom: '',
+    email: '',
+    telephone: '',
+    adresse: '',
+    taille: '',
+    description: ''
+  });
+
+  // Fetch clients on component mount
+  useEffect(() => {
+    fetchClients();
+  }, []);
+
+  // API functions
+  const fetchClients = async () => {
+    try {
+      const response = await apiRequest('/api/clients');
+
+      if (response.ok) {
+        const data = await response.json();
+        setClients(data);
+      } else {
+        setError('Erreur lors du chargement des clients');
+      }
+    } catch (error) {
+      setError('Erreur de connexion au serveur');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createClient = async (clientData) => {
+    try {
+      const response = await apiRequest('/api/clients', {
+        method: 'POST',
+        body: JSON.stringify(clientData)
+      });
+
+      if (response.ok) {
+        const newClient = await response.json();
+        setClients([...clients, newClient]);
+        return true;
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Erreur lors de la création du client');
+        return false;
+      }
+    } catch (error) {
+      setError('Erreur de connexion au serveur');
+      return false;
+    }
+  };
+
+  const updateClient = async (id, clientData) => {
+    try {
+      const response = await apiRequest(`/api/clients/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(clientData)
+      });
+
+      if (response.ok) {
+        const updatedClient = await response.json();
+        setClients(clients.map(client =>
+          client._id === id ? updatedClient : client
+        ));
+        return true;
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Erreur lors de la mise à jour du client');
+        return false;
+      }
+    } catch (error) {
+      setError('Erreur de connexion au serveur');
+      return false;
+    }
+  };
+
+  const deleteClient = async (id) => {
+    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) {
+      return;
+    }
+
+    try {
+      const response = await apiRequest(`/api/clients/${id}`, {
+        method: 'DELETE'
+      });
+
+      if (response.ok) {
+        setClients(clients.filter(client => client._id !== id));
+      } else {
+        const errorData = await response.json();
+        setError(errorData.message || 'Erreur lors de la suppression du client');
+      }
+    } catch (error) {
+      setError('Erreur de connexion au serveur');
+    }
+  };
 
   const handleAddMesure = () => {
     setMesures([...mesures, { type: "", valeur: "" }]);
@@ -18,6 +125,38 @@ export default function Clients() {
     const newMesures = [...mesures];
     newMesures[index][field] = value;
     setMesures(newMesures);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const clientData = {
+      ...formData,
+      mesures: mesures.filter(m => m.type && m.valeur)
+    };
+
+    let success;
+    if (editingClient) {
+      success = await updateClient(editingClient._id, clientData);
+    } else {
+      success = await createClient(clientData);
+    }
+
+    if (success) {
+      setShowClientForm(false);
+      setShowMesureForm(false);
+      setFormData({
+        nom: '',
+        prenom: '',
+        email: '',
+        telephone: '',
+        adresse: '',
+        taille: '',
+        description: ''
+      });
+      setMesures([{ type: "", valeur: "" }]);
+      setEditingClient(null);
+    }
   };
 
   return (
@@ -39,14 +178,29 @@ export default function Clients() {
             type="text"
             placeholder="Rechercher ..."
             className="flex-1 px-3 py-2 rounded-l-lg focus:outline-none"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <button className="px-3 py-2">
+          <button className="px-3 py-2" onClick={() => {}}>
             <i className="fa fa-search"></i>
           </button>
         </div>
 
         <button
-          onClick={() => setShowClientForm(true)}
+          onClick={() => {
+            setShowClientForm(true);
+            setEditingClient(null);
+            setFormData({
+              nom: '',
+              prenom: '',
+              email: '',
+              telephone: '',
+              adresse: '',
+              taille: '',
+              description: ''
+            });
+            setMesures([{ type: "", valeur: "" }]);
+          }}
           className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700"
         >
           <i className="fa fa-plus mr-2"></i> Ajouter un client
@@ -68,19 +222,42 @@ export default function Clients() {
             </tr>
           </thead>
           <tbody>
-            {[...Array(5)].map((_, i) => (
-              <tr key={i} className="hover:bg-gray-50">
-                <td className="px-4 py-2 border">-</td>
-                <td className="px-4 py-2 border">-</td>
-                <td className="px-4 py-2 border">-</td>
-                <td className="px-4 py-2 border">-</td>
-                <td className="px-4 py-2 border">-</td>
-                <td className="px-4 py-2 border">-</td>
+            {clients.filter(client => {
+              const fullName = `${client.prenom} ${client.nom}`.toLowerCase();
+              return fullName.includes(searchTerm.toLowerCase());
+            }).map(client => (
+              <tr key={client._id} className="hover:bg-gray-50">
+                <td className="px-4 py-2 border">{client.prenom}</td>
+                <td className="px-4 py-2 border">{client.nom}</td>
+                <td className="px-4 py-2 border">{client.telephone}</td>
+                <td className="px-4 py-2 border">{client.taille}</td>
+                <td className="px-4 py-2 border">{client.commandeCount || 0}</td>
+                <td className="px-4 py-2 border">{client.description}</td>
                 <td className="px-4 py-2 border flex justify-center space-x-2">
-                  <button className="text-black hover:text-blue-800">
+                  <button
+                    className="text-black hover:text-blue-800"
+                    onClick={() => {
+                      setEditingClient(client);
+                      setFormData({
+                        nom: client.nom,
+                        prenom: client.prenom,
+                        email: client.email,
+                        telephone: client.telephone,
+                        adresse: client.adresse,
+                        taille: client.taille,
+                        description: client.description
+                      });
+                      setMesures(client.mesures.length > 0 ? client.mesures : [{ type: "", valeur: "" }]);
+                      setShowClientForm(true);
+                      setShowMesureForm(false);
+                    }}
+                  >
                     <i className="fa fa-edit"></i>
                   </button>
-                  <button className="text-black hover:text-red-800">
+                  <button
+                    className="text-black hover:text-red-800"
+                    onClick={() => deleteClient(client._id)}
+                  >
                     <i className="fa fa-trash"></i>
                   </button>
                 </td>
@@ -128,7 +305,7 @@ export default function Clients() {
               </button>
             </div>
 
-            <form className="space-y-4">
+            <form className="space-y-4" onSubmit={handleSubmit}>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex-1">
                   <label className="block text-md font-semibold text-black">
@@ -138,6 +315,9 @@ export default function Clients() {
                     type="text"
                     placeholder="Prénom"
                     className="w-full border rounded px-3 py-2 "
+                    value={formData.prenom}
+                    onChange={(e) => setFormData({ ...formData, prenom: e.target.value })}
+                    required
                   />
                 </div>
                 <div className="flex-1">
@@ -148,19 +328,50 @@ export default function Clients() {
                     type="text"
                     placeholder="Nom"
                     className="w-full border rounded px-3 py-2"
+                    value={formData.nom}
+                    onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
+                    required
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex-1">
                   <label className="block text-md font-semibold text-black">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    className="w-full border rounded px-3 py-2"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-md font-semibold text-black">
                     Téléphone
                   </label>
-
                   <input
                     type="text"
                     placeholder="Téléphone"
                     className="w-full border rounded px-3 py-2"
+                    value={formData.telephone}
+                    onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex-1">
+                  <label className="block text-md font-semibold text-black">
+                    Adresse
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Adresse"
+                    className="w-full border rounded px-3 py-2"
+                    value={formData.adresse}
+                    onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
                   />
                 </div>
                 <div className="flex-1">
@@ -169,7 +380,9 @@ export default function Clients() {
                   </label>
                   <select
                     className="w-full border text-sm rounded px-3 py-2"
-                    defaultValue=""
+                    value={formData.taille}
+                    onChange={(e) => setFormData({ ...formData, taille: e.target.value })}
+                    required
                   >
                     <option value="" disabled>
                       Sélectionner une taille
@@ -188,6 +401,8 @@ export default function Clients() {
                 <textarea
                   placeholder="Description"
                   className="w-full border rounded px-3 py-2"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 ></textarea>
               </div>
               <button
@@ -249,7 +464,7 @@ export default function Clients() {
                 + Ajouter
               </button>
             </div>
-            <form className="space-y-4">
+            <form className="space-y-4" onSubmit={handleSubmit}>
               {mesures.map((mesure, index) => (
                 <div
                   key={index}
