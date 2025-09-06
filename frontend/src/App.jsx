@@ -10,6 +10,7 @@ import Reinitialiser from "./pages/Reinitialiser";
 import MainLayout from "./components/MainLayout";
 import Dashboard from "./pages/Dashboard";
 import Clients from "./pages/Clients";
+import Commandes from "./pages/Commandes";
 
 function App() {
   const location = useLocation();
@@ -44,6 +45,11 @@ function App() {
         <Route path="/clients" element={
           <MainLayout>
             <Clients />
+          </MainLayout>
+        } />
+        <Route path="/commandes" element={
+          <MainLayout>
+            <Commandes />
           </MainLayout>
         } />
         

@@ -5,36 +5,25 @@ const commandeSchema = new mongoose.Schema({
     type: String,
     trim: true,
     required: true,
-    unique: true
+    unique: true,
+    default: function() {
+      return 'CMD-' + Date.now();
+    }
   },
   client: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Client',
+    type: String,
     required: true,
+    trim: true
   },
-  produits: [{
-    produit: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Stock.produits',
-    },
-    nom: {
-      type: String,
-      required: true
-    },
-    quantite: {
-      type: Number,
-      required: true,
-    },
-    prix: {
-      type: Number,
-      required: true,
-    },
-    taille: {
-      type: String,
-      trim: true,
-    }
-  }],
-  montantTotal: {
+  modele: {
+    type: String, // URL de l'image uploadée
+    default: null
+  },
+  tissu: {
+    type: String, // URL de l'image uploadée
+    default: null
+  },
+  montant: {
     type: Number,
     required: true,
   },
@@ -42,22 +31,28 @@ const commandeSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  reste: {
+    type: Number,
+    default: function() {
+      return this.montant - this.avance;
+    }
+  },
+  debut: {
+    type: Date,
+  },
+  livraison: {
+    type: Date,
+    required: true,
+  },
   statut: {
     type: String,
-    enum: ['Planifié', 'Production', 'Terminé', 'Livré', 'Retard'],
-    default: 'Planifié'
+    enum: ['En cours', 'En attente', 'Livré', 'Annulé', 'Payé'],
+    default: 'En cours'
   },
-  dateDebutProduction: {
-    type: Date,
-  },
-  dateLivraison: {
-    type: Date,
-    required: true,
-  },
-  boutique: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Boutique',
-    required: true,
+  description: {
+    type: String,
+    trim: true,
+    default: ''
   },
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -66,6 +61,12 @@ const commandeSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+// Calcul automatique du reste avant sauvegarde
+commandeSchema.pre('save', function(next) {
+  this.reste = this.montant - this.avance;
+  next();
 });
 
 module.exports = mongoose.model("Commande", commandeSchema);

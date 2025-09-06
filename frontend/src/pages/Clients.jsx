@@ -4,22 +4,23 @@ import apiRequest from "../utils/api";
 export default function Clients() {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [showClientForm, setShowClientForm] = useState(false);
   const [showMesureForm, setShowMesureForm] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [mesures, setMesures] = useState([{ type: "", valeur: "" }]);
+  const [viewClient, setViewClient] = useState(null); // 👁️ Ajout
 
   // Form state
   const [formData, setFormData] = useState({
-    nom: '',
-    prenom: '',
-    email: '',
-    telephone: '',
-    adresse: '',
-    taille: '',
-    description: ''
+    nom: "",
+    prenom: "",
+    email: "",
+    telephone: "",
+    adresse: "",
+    taille: "",
+    description: "",
   });
 
   // Fetch clients on component mount
@@ -30,16 +31,16 @@ export default function Clients() {
   // API functions
   const fetchClients = async () => {
     try {
-      const response = await apiRequest('/api/clients');
+      const response = await apiRequest("/api/clients");
 
       if (response.ok) {
         const data = await response.json();
         setClients(data);
       } else {
-        setError('Erreur lors du chargement des clients');
+        setError("Erreur lors du chargement des clients");
       }
     } catch (error) {
-      setError('Erreur de connexion au serveur');
+      setError("Erreur de connexion au serveur");
     } finally {
       setLoading(false);
     }
@@ -47,9 +48,9 @@ export default function Clients() {
 
   const createClient = async (clientData) => {
     try {
-      const response = await apiRequest('/api/clients', {
-        method: 'POST',
-        body: JSON.stringify(clientData)
+      const response = await apiRequest("/api/clients", {
+        method: "POST",
+        body: JSON.stringify(clientData),
       });
 
       if (response.ok) {
@@ -58,11 +59,11 @@ export default function Clients() {
         return true;
       } else {
         const errorData = await response.json();
-        setError(errorData.message || 'Erreur lors de la création du client');
+        setError(errorData.message || "Erreur lors de la création du client");
         return false;
       }
     } catch (error) {
-      setError('Erreur de connexion au serveur');
+      setError("Erreur de connexion au serveur");
       return false;
     }
   };
@@ -70,48 +71,55 @@ export default function Clients() {
   const updateClient = async (id, clientData) => {
     try {
       const response = await apiRequest(`/api/clients/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(clientData)
+        method: "PUT",
+        body: JSON.stringify(clientData),
       });
 
       if (response.ok) {
         const updatedClient = await response.json();
-        setClients(clients.map(client =>
-          client._id === id ? updatedClient : client
-        ));
+        setClients(
+          clients.map((client) => (client._id === id ? updatedClient : client))
+        );
         return true;
       } else {
         const errorData = await response.json();
-        setError(errorData.message || 'Erreur lors de la mise à jour du client');
+        setError(
+          errorData.message || "Erreur lors de la mise à jour du client"
+        );
         return false;
       }
     } catch (error) {
-      setError('Erreur de connexion au serveur');
+      setError("Erreur de connexion au serveur");
       return false;
     }
   };
 
   const deleteClient = async (id) => {
-    if (!window.confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) {
+    if (!window.confirm("Êtes-vous sûr de vouloir supprimer ce client ?")) {
       return;
     }
 
     try {
       const response = await apiRequest(`/api/clients/${id}`, {
-        method: 'DELETE'
+        method: "DELETE",
       });
 
       if (response.ok) {
-        setClients(clients.filter(client => client._id !== id));
+        setClients(clients.filter((client) => client._id !== id));
       } else {
         const errorData = await response.json();
-        setError(errorData.message || 'Erreur lors de la suppression du client');
+        setError(
+          errorData.message || "Erreur lors de la suppression du client"
+        );
       }
     } catch (error) {
-      setError('Erreur de connexion au serveur');
+      setError("Erreur de connexion au serveur");
     }
   };
-
+  // fonction pour afficher le client
+  const handleViewClient = (client) => {
+    setViewClient(client);
+  };
   const handleAddMesure = () => {
     setMesures([...mesures, { type: "", valeur: "" }]);
   };
@@ -132,7 +140,7 @@ export default function Clients() {
 
     const clientData = {
       ...formData,
-      mesures: mesures.filter(m => m.type && m.valeur)
+      mesures: mesures.filter((m) => m.type && m.valeur),
     };
 
     let success;
@@ -146,13 +154,13 @@ export default function Clients() {
       setShowClientForm(false);
       setShowMesureForm(false);
       setFormData({
-        nom: '',
-        prenom: '',
-        email: '',
-        telephone: '',
-        adresse: '',
-        taille: '',
-        description: ''
+        nom: "",
+        prenom: "",
+        email: "",
+        telephone: "",
+        adresse: "",
+        taille: "",
+        description: "",
       });
       setMesures([{ type: "", valeur: "" }]);
       setEditingClient(null);
@@ -191,13 +199,13 @@ export default function Clients() {
             setShowClientForm(true);
             setEditingClient(null);
             setFormData({
-              nom: '',
-              prenom: '',
-              email: '',
-              telephone: '',
-              adresse: '',
-              taille: '',
-              description: ''
+              nom: "",
+              prenom: "",
+              email: "",
+              telephone: "",
+              adresse: "",
+              taille: "",
+              description: "",
             });
             setMesures([{ type: "", valeur: "" }]);
           }}
@@ -222,50 +230,115 @@ export default function Clients() {
             </tr>
           </thead>
           <tbody>
-            {clients.filter(client => {
-              const fullName = `${client.prenom} ${client.nom}`.toLowerCase();
-              return fullName.includes(searchTerm.toLowerCase());
-            }).map(client => (
-              <tr key={client._id} className="hover:bg-gray-50">
-                <td className="px-4 py-2 border">{client.prenom}</td>
-                <td className="px-4 py-2 border">{client.nom}</td>
-                <td className="px-4 py-2 border">{client.telephone}</td>
-                <td className="px-4 py-2 border">{client.taille}</td>
-                <td className="px-4 py-2 border">{client.commandeCount || 0}</td>
-                <td className="px-4 py-2 border">{client.description}</td>
-                <td className="px-4 py-2 border flex justify-center space-x-2">
-                  <button
-                    className="text-black hover:text-blue-800"
-                    onClick={() => {
-                      setEditingClient(client);
-                      setFormData({
-                        nom: client.nom,
-                        prenom: client.prenom,
-                        email: client.email,
-                        telephone: client.telephone,
-                        adresse: client.adresse,
-                        taille: client.taille,
-                        description: client.description
-                      });
-                      setMesures(client.mesures.length > 0 ? client.mesures : [{ type: "", valeur: "" }]);
-                      setShowClientForm(true);
-                      setShowMesureForm(false);
-                    }}
-                  >
-                    <i className="fa fa-edit"></i>
-                  </button>
-                  <button
-                    className="text-black hover:text-red-800"
-                    onClick={() => deleteClient(client._id)}
-                  >
-                    <i className="fa fa-trash"></i>
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {clients
+              .filter((client) => {
+                const fullName = `${client.prenom} ${client.nom}`.toLowerCase();
+                return fullName.includes(searchTerm.toLowerCase());
+              })
+              .map((client) => (
+                <tr key={client._id} className="hover:bg-gray-50">
+                  <td className="px-4 py-2 border">{client.prenom}</td>
+                  <td className="px-4 py-2 border">{client.nom}</td>
+                  <td className="px-4 py-2 border">{client.telephone}</td>
+                  <td className="px-4 py-2 border">{client.taille}</td>
+                  <td className="px-4 py-2 border">
+                    {client.commandeCount || 0}
+                  </td>
+                  <td className="px-4 py-2 border">{client.description}</td>
+                  <td className="px-4 py-2 border flex justify-center space-x-2">
+                    <button
+                      onClick={() => handleViewClient(client)}
+                      className="text-black hover:text-blue-800"
+                    >
+                      <i className="fa fa-eye"></i>
+                    </button>
+                    <button
+                      className="text-black hover:text-blue-800"
+                      onClick={() => {
+                        setEditingClient(client);
+                        setFormData({
+                          nom: client.nom,
+                          prenom: client.prenom,
+                          email: client.email,
+                          telephone: client.telephone,
+                          adresse: client.adresse,
+                          taille: client.taille,
+                          description: client.description,
+                        });
+                        setMesures(
+                          client.mesures.length > 0
+                            ? client.mesures
+                            : [{ type: "", valeur: "" }]
+                        );
+                        setShowClientForm(true);
+                        setShowMesureForm(false);
+                      }}
+                    >
+                      <i className="fa fa-edit"></i>
+                    </button>
+                    <button
+                      className="text-black hover:text-red-800"
+                      onClick={() => deleteClient(client._id)}
+                    >
+                      <i className="fa fa-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>
+
+      {/* Popup Voir Client */}
+      {viewClient && (
+        <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50">
+          <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md relative">
+            <button
+              onClick={() => setViewClient(null)}
+              className="absolute top-3 right-3 text-gray-500 hover:text-black"
+            >
+              ✕
+            </button>
+
+            <h2 className="text-lg font-bold mb-4">Informations du client</h2>
+
+            <p>
+              <strong>Prénom :</strong> {viewClient.prenom}
+            </p>
+            <p>
+              <strong>Nom :</strong> {viewClient.nom}
+            </p>
+            <p>
+              <strong>Email :</strong> {viewClient.email || "Non renseigné"}
+            </p>
+            <p>
+              <strong>Téléphone :</strong> {viewClient.telephone}
+            </p>
+            <p>
+              <strong>Adresse :</strong> {viewClient.adresse}
+            </p>
+            <p>
+              <strong>Taille :</strong> {viewClient.taille}
+            </p>
+            <p>
+              <strong>Description :</strong> {viewClient.description || "—"}
+            </p>
+
+            <h3 className="font-semibold mt-4">Mesures :</h3>
+            {viewClient.mesures && viewClient.mesures.length > 0 ? (
+              <ul className="list-disc ml-6">
+                {viewClient.mesures.map((m, i) => (
+                  <li key={i}>
+                    {m.type} : {m.valeur}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Aucune mesure enregistrée</p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Popup Informations client */}
       {showClientForm && (
@@ -316,7 +389,9 @@ export default function Clients() {
                     placeholder="Prénom"
                     className="w-full border rounded px-3 py-2 "
                     value={formData.prenom}
-                    onChange={(e) => setFormData({ ...formData, prenom: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, prenom: e.target.value })
+                    }
                     required
                   />
                 </div>
@@ -329,7 +404,9 @@ export default function Clients() {
                     placeholder="Nom"
                     className="w-full border rounded px-3 py-2"
                     value={formData.nom}
-                    onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, nom: e.target.value })
+                    }
                     required
                   />
                 </div>
@@ -344,7 +421,9 @@ export default function Clients() {
                     placeholder="Email"
                     className="w-full border rounded px-3 py-2"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
                   />
                 </div>
                 <div className="flex-1">
@@ -356,7 +435,9 @@ export default function Clients() {
                     placeholder="Téléphone"
                     className="w-full border rounded px-3 py-2"
                     value={formData.telephone}
-                    onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, telephone: e.target.value })
+                    }
                     required
                   />
                 </div>
@@ -371,7 +452,9 @@ export default function Clients() {
                     placeholder="Adresse"
                     className="w-full border rounded px-3 py-2"
                     value={formData.adresse}
-                    onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, adresse: e.target.value })
+                    }
                   />
                 </div>
                 <div className="flex-1">
@@ -381,7 +464,9 @@ export default function Clients() {
                   <select
                     className="w-full border text-sm rounded px-3 py-2"
                     value={formData.taille}
-                    onChange={(e) => setFormData({ ...formData, taille: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, taille: e.target.value })
+                    }
                     required
                   >
                     <option value="" disabled>
@@ -402,7 +487,9 @@ export default function Clients() {
                   placeholder="Description"
                   className="w-full border rounded px-3 py-2"
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
                 ></textarea>
               </div>
               <button

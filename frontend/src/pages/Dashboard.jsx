@@ -32,8 +32,8 @@ const Dashboard = () => {
       {/* Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
         <div className="bg-[#4E6B95] text-white p-4 rounded-md shadow">
-          <p className="text-sm">Vente du jour (GNF)</p>
-          <p className="text-xl font-semibold">500 000</p>
+          <p className="text-sm">Commandes du jour</p>
+          <p className="text-xl font-semibold">20</p>
           <p className="text-sm">Croissance: 10%</p>
         </div>
         <div className="bg-[#43576B] text-white p-4 rounded-md shadow">
@@ -62,7 +62,7 @@ const Dashboard = () => {
       {/* Liste */}
 <div className="mt-6">
   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
-    <h3 className="text-lg font-semibold text-gray-800">Commandes du Mois - Août 2025</h3>
+    <h3 className="text-lg font-semibold text-gray-800">Commandes du mois - août 2025</h3>
     <div className="flex items-center gap-3">
       <span className="bg-yellow-100 text-black px-3 py-1 rounded-full text-sm font-medium">
         Total: 3,450,000 GNF
@@ -278,7 +278,7 @@ const Dashboard = () => {
         </div>
         <div className="bg-white p-4 shadow rounded-md">
           <h3 className="font-semibold mb-2">Vos Clients les plus fidèles</h3>
-          <p className="text-sm">Vous avez effectué 0 ventes ce mois-ci</p>
+          <p className="text-sm">Vous avez effectué 0 commande ce mois-ci</p>
         </div>
       </div>
     </main>

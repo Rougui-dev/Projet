@@ -3,21 +3,6 @@ import { Link, useLocation } from "react-router-dom";
 
 // Composant qui englobe l'ensemble de la page (Hero, Fonctionnalités, A Propos, etc.)
 const SuperCouturePage = () => {
-  // Ce hook useEffect charge la feuille de style de Font Awesome dynamiquement
-  // pour que les icônes s'affichent correctement.
-  useEffect(() => {
-    const link = document.createElement("link");
-    link.href =
-      "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css";
-    link.rel = "stylesheet";
-    document.head.appendChild(link);
-
-    // Fonction de nettoyage pour retirer le lien si le composant est démonté
-    return () => {
-      document.head.removeChild(link);
-    };
-  }, []);
-
   const contactRef = useRef(null);
   const fonctionnalitesRef = useRef(null);
   const tarifsRef = useRef(null);
@@ -99,36 +84,37 @@ const SuperCouturePage = () => {
                 <i className="fa fa-file-invoice text-5xl md:text-6xl text-yellow-600"></i>
               </div>
               <h3 className="text-xl font-bold mb-2">
-                Vos clients toujours à portée de main
+                Mesures : La base de la perfection
               </h3>
               <p className="text-black text-lg">
-                Retrouvez en un instant les mensurations, préférences et
-                l’historique de chaque client. 
+                Enregistrez et accédez facilement aux mesures de chaque client.
+                 Évitez les erreurs et assurez un bon ajustement.
+                Oubliez les carnets  qui se perdent ! 
               </p>
             </div>
             <div className="p-6 border-1 border-gray-200 rounded shadow hover:shadow-lg transition">
               <div className="mx-auto mb-4 text-center">
-                <i className="fa fa-boxes text-5xl md:text-6xl text-yellow-600"></i>
+                <i className="fa fa-shopping-basket text-5xl md:text-6xl text-yellow-600"></i>
               </div>
               <h3 className="text-xl font-bold mb-2">
-                Stock & tissus sous contrôle
+                Commandes : Suivez chaque étape
               </h3>
               <p className="text-black text-lg">
-                Gardez un œil précis sur vos tissus, accessoires et fournitures
-                disponibles. 
-              </p>
+              Suivez le statut de chaque commande de sa création à la livraison.
+              Vous saurez toujours où vous en êtes, ce qui vous permet de gérer les délais de production.             
+             </p>
             </div>
             <div className="p-6 border-1 border-gray-200 rounded shadow hover:shadow-lg transition">
               <div className="mx-auto mb-4 text-center">
-                <i className="fa fa-store text-5xl md:text-6xl text-yellow-600"></i>
+                <i className="fa fa-coins text-5xl md:text-6xl text-yellow-600"></i>
               </div>
               <h3 className="text-xl font-bold mb-2">
-                Un seul outil pour vos ateliers
+                Comptabilité : Une vue d'ensemble de votre trésorerie
               </h3>
               <p className="text-black text-lg">
-                Gérez facilement plusieurs boutiques ou espaces de vente depuis
-                une même interface.
-              </p>
+Ce module vous donne une vue générale de votre trésorerie. 
+Il vous permet de suivre le statut de paiement de chaque commande.
+ </p>
             </div>
           </div>
         </section>
@@ -235,10 +221,10 @@ const SuperCouturePage = () => {
               <h3 className="text-xl font-semibold mb-2">Plan Indépendant</h3>
               <p className="mb-2 text-lg">Entrepreneurs</p>
               <p className="font-bold text-3xl md:text-4xl my-4">
-                200 000 GNF/mois
+                50 000 GNF/mois
               </p>
               <p className="mb-2 text-lg">• Formule avec</p>
-              <p className="mb-4 text-lg text-center">1 Boutique</p>
+              <p className="mb-4 text-lg text-center">50 Commandes</p>
               <a
                 href="#"
                 className="bg-gray-700 hover:bg-[#43576B] font-semibold text-white px-6 py-3 rounded-full mt-auto"
@@ -250,10 +236,10 @@ const SuperCouturePage = () => {
               <h3 className="text-xl font-semibold mb-2">Plan Croissance</h3>
               <p className="mb-2 text-lg">Moyennes Entreprises</p>
               <p className="font-bold text-3xl md:text-4xl my-4">
-                700 000 GNF/mois
+                100 000 GNF/mois
               </p>
               <p className="mb-2 text-lg">• Formule avec</p>
-              <p className="mb-4 text-lg text-center">5 Boutiques</p>
+              <p className="mb-4 text-lg text-center">100 Commandes</p>
               <a
                 href="#"
                 className="bg-yellow-600 hover:bg-yellow-500 font-semibold text-white px-6 py-3 rounded-full mt-auto"
@@ -265,10 +251,10 @@ const SuperCouturePage = () => {
               <h3 className="text-xl font-semibold mb-2">Plan Excellence</h3>
               <p className="mb-2 text-lg">Grandes Entreprises</p>
               <p className="font-bold text-3xl md:text-4xl my-4">
-                900 000 GNF/mois
+                200 000 GNF/mois
               </p>
               <p className="mb-2 text-lg">• Formule avec</p>
-              <p className="mb-4 text-lg text-center">10 Boutiques</p>
+              <p className="mb-4 text-lg text-center">200 Commandes</p>
               <a
                 href="#"
                 className="bg-[#214579] hover:bg-[#2e4566] font-semibold text-white px-6 py-3 rounded-full mt-auto"

@@ -4,11 +4,7 @@ const Sidebar = ({ currentPage, onNavigate }) => {
   const menuItems = [
     { icon: 'fas fa-columns', label: 'Tableau de bord', path: '/dashboard' },
     { icon: 'fa fa-user', label: 'Clients', path: '/clients' },
-    { icon: 'fa fa-home', label: 'Boutiques', path: '/boutiques' },
-    { icon: 'fa fa-image', label: 'Produits', path: '/Produits' },
-    { icon: 'fa fa-user-friends', label: 'Agents', path: '/agents' },
-    { icon: 'fa fa-users', label: 'Employés', path: '/employes' },
-    { icon: 'fa fa-cubes', label: 'Stocks', path: '/stocks' },
+    
     { icon: 'fas fa-cart-arrow-down', label: 'Commandes', path: '/commandes' },
     { icon: 'fa fa-chart-line', label: 'Comptabilité', path: '/comptabilite' },
     { icon: 'fas fa-cog', label: 'Paramètres', path: '/parametres' }

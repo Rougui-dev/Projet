@@ -1,13 +1,12 @@
 const Commande = require('../models/Commande');
 const asyncHandler = require('express-async-handler');
+const path = require('path');
 
 // @desc    Get all commandes for a user
 // @route   GET /api/commandes
 // @access  Private
 const getCommandes = asyncHandler(async (req, res) => {
   const commandes = await Commande.find({ user: req.user._id })
-    .populate('client', 'nom prenom email')
-    .populate('boutique', 'nom')
     .sort({ createdAt: -1 });
   res.status(200).json(commandes);
 });
@@ -16,10 +15,7 @@ const getCommandes = asyncHandler(async (req, res) => {
 // @route   GET /api/commandes/:id
 // @access  Private
 const getCommande = asyncHandler(async (req, res) => {
-  const commande = await Commande.findById(req.params.id)
-    .populate('client', 'nom prenom email telephone')
-    .populate('boutique', 'nom adresse')
-    .populate('produits.produit');
+  const commande = await Commande.findById(req.params.id);
 
   if (!commande) {
     res.status(404);
@@ -38,28 +34,43 @@ const getCommande = asyncHandler(async (req, res) => {
 // @desc    Create new commande
 // @route   POST /api/commandes
 // @access  Private
-const createCommande = asyncHandler(async (req, res) => {
-  const { numero, client, produits, montantTotal, avance, statut, dateLivraison, boutique } = req.body;
+// const createCommande = asyncHandler(async (req, res) => {
+//   console.log(req.body);
 
-  if (!numero || !client || !produits || !montantTotal || !dateLivraison || !boutique) {
-    res.status(400);
-    throw new Error('Please provide all required fields');
-  }
+//   const { client, montant, avance, debut, livraison, statut, description } = req.body;
+//   if (!client || !montant || !livraison) {
+//     res.status(400);
+//     throw new Error('Veuillez fournir tous les champs requis');
+//   }
 
-  const commande = await Commande.create({
-    numero,
-    client,
-    produits,
-    montantTotal,
-    avance,
-    statut,
-    dateLivraison,
-    boutique,
-    user: req.user._id
-  });
+//   // Gérer les fichiers uploadés
+//   let modeleUrl = null;
+//   let tissuUrl = null;
 
-  res.status(201).json(commande);
-});
+//   if (req.files) {
+//     if (req.files.modele) {
+//       modeleUrl = `/uploads/${req.files.modele[0].filename}`;
+//     }
+//     if (req.files.tissu) {
+//       tissuUrl = `/uploads/${req.files.tissu[0].filename}`;
+//     }
+//   }
+
+//   const commande = await Commande.create({
+//     client,
+//     modele: modeleUrl,
+//     tissu: tissuUrl,
+//     montant: parseFloat(montant),
+//     avance: parseFloat(avance) || 0,
+//     debut: debut ? new Date(debut) : null,
+//     livraison: new Date(livraison),
+//     statut: statut || 'En cours',
+//     description: description || '',
+//     user: req.user._id
+//   });
+
+//   res.status(201).json(commande);
+// });
 
 // @desc    Update commande
 // @route   PUT /api/commandes/:id
@@ -78,9 +89,31 @@ const updateCommande = asyncHandler(async (req, res) => {
     throw new Error('Not authorized');
   }
 
+  const { client, montant, avance, debut, livraison, statut, description } = req.body;
+
+  // Gérer les fichiers uploadés
+  let updateData = {
+    client,
+    montant: parseFloat(montant),
+    avance: parseFloat(avance) || 0,
+    debut: debut ? new Date(debut) : null,
+    livraison: new Date(livraison),
+    statut,
+    description
+  };
+
+  if (req.files) {
+    if (req.files.modele) {
+      updateData.modele = `/uploads/${req.files.modele[0].filename}`;
+    }
+    if (req.files.tissu) {
+      updateData.tissu = `/uploads/${req.files.tissu[0].filename}`;
+    }
+  }
+
   const updatedCommande = await Commande.findByIdAndUpdate(
     req.params.id,
-    req.body,
+    updateData,
     { new: true, runValidators: true }
   );
 
@@ -106,7 +139,36 @@ const deleteCommande = asyncHandler(async (req, res) => {
 
   await Commande.findByIdAndDelete(req.params.id);
 
-  res.status(200).json({ message: 'Commande removed' });
+  res.status(200).json({ message: 'Commande supprimée' });
+});
+
+// @desc    Marquer le reste comme payé
+// @route   PUT /api/commandes/:id/payer-reste
+// @access  Private
+const payerReste = asyncHandler(async (req, res) => {
+  const commande = await Commande.findById(req.params.id);
+
+  if (!commande) {
+    res.status(404);
+    throw new Error('Commande not found');
+  }
+
+  // Check if commande belongs to user
+  if (commande.user.toString() !== req.user._id.toString()) {
+    res.status(401);
+    throw new Error('Not authorized');
+  }
+
+  const updatedCommande = await Commande.findByIdAndUpdate(
+    req.params.id,
+    {
+      avance: commande.montant,
+      statut: 'Payé'
+    },
+    { new: true, runValidators: true }
+  );
+
+  res.status(200).json(updatedCommande);
 });
 
 module.exports = {
@@ -114,5 +176,6 @@ module.exports = {
   getCommande,
   createCommande,
   updateCommande,
-  deleteCommande
+  deleteCommande,
+  payerReste
 };
