@@ -38,7 +38,7 @@ const SuperCouturePage = () => {
         ref={accueilRef}
         className="relative bg-gray-100 h-96 md:h-[600px] lg:h-[600px]"
       >
-        {/* L'image ici est un placeholder. Remplacez-la par l'URL de votre image. */}
+        {/* L'image. */}
         <img
           src="/image/W.png"
           className="absolute inset-0 w-full h-full object-cover"

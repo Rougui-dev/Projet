@@ -67,83 +67,83 @@ export const commandesAPI = {
     }
   },
 
-  // Créer une nouvelle commande
-  create: async (commandeData, files = {}) => {
-    try {
-      const formData = new FormData();
-
-      // Ajouter les données de base
-      Object.keys(commandeData).forEach(key => {
-        if (commandeData[key] !== null && commandeData[key] !== undefined) {
-          formData.append(key, commandeData[key]);
-        }
-      });
-
-      // Ajouter les fichiers
-      if (files.modele) {
-        formData.append('modele', files.modele);
-      }
-      if (files.tissu) {
-        formData.append('tissu', files.tissu);
-      }
-
-      const token = getAuthToken();
-      const response = await fetch(`${API_BASE_URL}/commandes`, {
-        method: 'POST',
-        headers: {
-          ...(token && { 'Authorization': `Bearer ${token}` })
-        },
-        body: formData
-      });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      handleApiError(error);
+// Créer une nouvelle commande
+create: async (data) => {
+  try {
+    const token = getAuthToken();
+    let headers = {};
+    
+    // Ajouter seulement le token d'authentification
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
     }
-  },
+    
+    let body;
 
-  // Mettre à jour une commande
-  update: async (id, commandeData, files = {}) => {
-    try {
-      const formData = new FormData();
-
-      // Ajouter les données de base
-      Object.keys(commandeData).forEach(key => {
-        if (commandeData[key] !== null && commandeData[key] !== undefined) {
-          formData.append(key, commandeData[key]);
-        }
-      });
-
-      // Ajouter les fichiers
-      if (files.modele) {
-        formData.append('modele', files.modele);
-      }
-      if (files.tissu) {
-        formData.append('tissu', files.tissu);
-      }
-
-      const token = getAuthToken();
-      const response = await fetch(`${API_BASE_URL}/commandes/${id}`, {
-        method: 'PUT',
-        headers: {
-          ...(token && { 'Authorization': `Bearer ${token}` })
-        },
-        body: formData
-      });
-
-      if (!response.ok) {
-        throw new Error(`Erreur HTTP: ${response.status}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      handleApiError(error);
+    if (data instanceof FormData) {
+      // Pour FormData, NE PAS définir Content-Type, le navigateur le fera automatiquement
+      body = data;
+    } else {
+      // Pour JSON, définir le Content-Type
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(data);
     }
-  },
+
+    const response = await fetch(`${API_BASE_URL}/commandes`, {
+      method: 'POST',
+      headers: headers,
+      body: body
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Erreur HTTP: ${response.status} - ${errorText}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    handleApiError(error);
+  }
+},
+
+// Mettre à jour une commande
+update: async (id, data) => {
+  try {
+    const token = getAuthToken();
+    let headers = {};
+    
+    // Ajouter seulement le token d'authentification
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    let body;
+
+    if (data instanceof FormData) {
+      // Pour FormData, NE PAS définir Content-Type
+      body = data;
+    } else {
+      // Pour JSON, définir le Content-Type
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(data);
+    }
+
+    const response = await fetch(`${API_BASE_URL}/commandes/${id}`, {
+      method: 'PUT',
+      headers: headers,
+      body: body
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Erreur HTTP: ${response.status} - ${errorText}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    handleApiError(error);
+  }
+},
 
   // Supprimer une commande
   delete: async (id) => {
@@ -221,6 +221,8 @@ export const clientsAPI = {
     }
   }
 };
+
+
 
 // Fonction utilitaire générique pour les requêtes API
 const apiRequest = async (url, options = {}) => {

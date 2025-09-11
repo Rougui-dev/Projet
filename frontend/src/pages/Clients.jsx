@@ -28,7 +28,7 @@ export default function Clients() {
     fetchClients();
   }, []);
 
-  // API functions
+  //  founctions API
   const fetchClients = async () => {
     try {
       const response = await apiRequest("/api/clients");
@@ -242,7 +242,8 @@ export default function Clients() {
                   <td className="px-4 py-2 border">{client.telephone}</td>
                   <td className="px-4 py-2 border">{client.taille}</td>
                   <td className="px-4 py-2 border">
-                    {client.commandeCount || 0}
+                    {Math.floor(Math.random() * 2)}
+                    {/* {client.commandeCount || 0} */}
                   </td>
                   <td className="px-4 py-2 border">{client.description}</td>
                   <td className="px-4 py-2 border flex justify-center space-x-2">

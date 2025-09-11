@@ -1,9 +1,9 @@
 const Comptabilite = require('../models/Comptablilite');
 const asyncHandler = require('express-async-handler');
 
-// @desc    Get comptabilite for a user
+// @desc    Get comptabilite
 // @route   GET /api/comptabilite
-// @access  Private
+// 
 const getComptabilite = asyncHandler(async (req, res) => {
   const comptabilite = await Comptabilite.findOne({ user: req.user._id });
 
@@ -15,16 +15,16 @@ const getComptabilite = asyncHandler(async (req, res) => {
   res.status(200).json(comptabilite);
 });
 
-// @desc    Create or update comptabilite
+// @desc    Creer  comptabilite
 // @route   POST /api/comptabilite
-// @access  Private
+// @
 const createOrUpdateComptabilite = asyncHandler(async (req, res) => {
   const { solde, depense, vente, dette, salaire } = req.body;
 
   const existingComptabilite = await Comptabilite.findOne({ user: req.user._id });
 
   if (existingComptabilite) {
-    // Update existing
+    // acompte
     const updatedComptabilite = await Comptabilite.findByIdAndUpdate(
       existingComptabilite._id,
       { solde, depense, vente, dette, salaire },
@@ -32,7 +32,7 @@ const createOrUpdateComptabilite = asyncHandler(async (req, res) => {
     );
     res.status(200).json(updatedComptabilite);
   } else {
-    // Create new
+    // Creer nouveau
     const comptabilite = await Comptabilite.create({
       solde: solde || 0,
       depense: depense || 0,
@@ -45,7 +45,7 @@ const createOrUpdateComptabilite = asyncHandler(async (req, res) => {
   }
 });
 
-// @desc    Update specific field
+// @desc   
 // @route   PUT /api/comptabilite/:field
 // @access  Private
 const updateComptabiliteField = asyncHandler(async (req, res) => {

@@ -1,7 +1,8 @@
-﻿import { useState, useEffect } from "react";
+﻿﻿import { useState, useEffect } from "react";
 import { commandesAPI, clientsAPI } from "../utils/api";
 
 export default function CommandesPage() {
+  const [commandeSelectionnee, setCommandeSelectionnee] = useState(null);
   const [commandes, setCommandes] = useState([]);
   const [clientsList, setClientsList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -9,19 +10,23 @@ export default function CommandesPage() {
   const [showModal, setShowModal] = useState(false);
   const [step, setStep] = useState(1);
   const [showNewClientInput, setShowNewClientInput] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [newClientName, setNewClientName] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [nouvelleCommande, setNouvelleCommande] = useState({
+    _id: null,
     client: "",
     modele: null,
     tissu: null,
     montant: "",
     avance: "",
     reste: 0,
+    depense: "", // Ajout du champ dépense
     debut: "",
     livraison: "",
     statut: "En cours",
     description: "",
+    produit: "",
   });
 
   // Charger les données au montage du composant
@@ -122,41 +127,122 @@ export default function CommandesPage() {
         client: nouvelleCommande.client,
         montant: nouvelleCommande.montant,
         avance: nouvelleCommande.avance,
+        depense: nouvelleCommande.depense, // Ajout du champ dépense
         debut: nouvelleCommande.debut,
         livraison: nouvelleCommande.livraison,
         statut: nouvelleCommande.statut,
         description: nouvelleCommande.description,
+        produit: nouvelleCommande.produit,
       };
 
-      // Préparer les fichiers
-      const files = {};
-      if (nouvelleCommande.modele) files.modele = nouvelleCommande.modele;
-      if (nouvelleCommande.tissu) files.tissu = nouvelleCommande.tissu;
+      // Vérifier si des fichiers sont présents
+      const hasFiles =
+        (nouvelleCommande.modele &&
+          typeof nouvelleCommande.modele !== "string") ||
+        (nouvelleCommande.tissu && typeof nouvelleCommande.tissu !== "string");
 
-      // Créer la commande via l'API
-      const newCommande = await commandesAPI.create(commandeData, files);
+      let updatedCommande;
+      if (nouvelleCommande._id) {
+        // Mise à jour de la commande existante
+        if (hasFiles) {
+          // Utiliser FormData pour les fichiers
+          const formData = new FormData();
+          formData.append("client", nouvelleCommande.client);
+          formData.append("montant", nouvelleCommande.montant);
+          formData.append("avance", nouvelleCommande.avance);
+          formData.append("depense", nouvelleCommande.depense);
+          formData.append("debut", nouvelleCommande.debut);
+          formData.append("livraison", nouvelleCommande.livraison);
+          formData.append("statut", nouvelleCommande.statut);
+          formData.append("description", nouvelleCommande.description);
+          formData.append("produit", nouvelleCommande.produit);
+          if (
+            nouvelleCommande.modele &&
+            typeof nouvelleCommande.modele !== "string"
+          ) {
+            formData.append("modele", nouvelleCommande.modele);
+          }
+          if (
+            nouvelleCommande.tissu &&
+            typeof nouvelleCommande.tissu !== "string"
+          ) {
+            formData.append("tissu", nouvelleCommande.tissu);
+          }
+          updatedCommande = await commandesAPI.update(
+            nouvelleCommande._id,
+            formData
+          );
+        } else {
+          // Pas de fichiers, utiliser les données JSON
+          updatedCommande = await commandesAPI.update(
+            nouvelleCommande._id,
+            commandeData
+          );
+        }
 
-      // Mettre à jour la liste locale
-      setCommandes([...commandes, newCommande]);
+        // Mettre à jour la liste locale
+        setCommandes((prevCommandes) =>
+          prevCommandes.map((cmd) =>
+            cmd._id === nouvelleCommande._id ? updatedCommande : cmd
+          )
+        );
+      } else {
+        // Création d'une nouvelle commande
+        if (hasFiles) {
+          // Utiliser FormData pour les fichiers
+          const formData = new FormData();
+          formData.append("client", nouvelleCommande.client);
+          formData.append("montant", nouvelleCommande.montant);
+          formData.append("avance", nouvelleCommande.avance);
+          formData.append("depense", nouvelleCommande.depense);
+          formData.append("debut", nouvelleCommande.debut);
+          formData.append("livraison", nouvelleCommande.livraison);
+          formData.append("statut", nouvelleCommande.statut);
+          formData.append("description", nouvelleCommande.description);
+          formData.append("produit", nouvelleCommande.produit);
+          if (
+            nouvelleCommande.modele &&
+            typeof nouvelleCommande.modele !== "string"
+          ) {
+            formData.append("modele", nouvelleCommande.modele);
+          }
+          if (
+            nouvelleCommande.tissu &&
+            typeof nouvelleCommande.tissu !== "string"
+          ) {
+            formData.append("tissu", nouvelleCommande.tissu);
+          }
+          updatedCommande = await commandesAPI.create(formData);
+        } else {
+          // Pas de fichiers, utiliser les données JSON
+          updatedCommande = await commandesAPI.create(commandeData);
+        }
+
+        // Mettre à jour la liste locale
+        setCommandes([...commandes, updatedCommande]);
+      }
 
       // Réinitialiser le formulaire
       setShowModal(false);
       setStep(1);
       setNouvelleCommande({
+        _id: null,
         client: "",
         modele: null,
         tissu: null,
         montant: "",
         avance: "",
         reste: 0,
+        depense: "", // Ajout du champ dépense
         debut: "",
         livraison: "",
         statut: "En cours",
         description: "",
+        produit: "",
       });
     } catch (err) {
-        console.log(err)
-      setError("Erreur lors de la création de la commande: " + err.message);
+      console.log(err);
+      setError("Erreur lors de la sauvegarde de la commande: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -182,6 +268,7 @@ export default function CommandesPage() {
       "Client",
       "Montant",
       "Avance",
+      "Dépense",
       "Reste",
       "Début",
       "Livraison",
@@ -191,9 +278,10 @@ export default function CommandesPage() {
       `"${cmd.client}"`,
       cmd.montant,
       cmd.avance,
+      cmd.depense || 0,
       cmd.reste,
-      cmd.debut,
-      cmd.livraison,
+      cmd.debut ? new Date(cmd.debut).toLocaleDateString("fr-FR") : "",
+      cmd.livraison ? new Date(cmd.livraison).toLocaleDateString("fr-FR") : "",
       `"${cmd.statut}"`,
     ]);
 
@@ -213,6 +301,7 @@ export default function CommandesPage() {
   };
 
   const handlePaiementReste = async (cmdId) => {
+    if (!window.confirm("Marquer le reste comme payé ?")) return;
     try {
       await commandesAPI.payerReste(cmdId);
 
@@ -230,6 +319,12 @@ export default function CommandesPage() {
   };
 
   const handleAnnulerCommande = async (cmdId) => {
+    if (
+      !window.confirm(
+        "Êtes-vous sûr de vouloir supprimer cette commande ? Cette action est irréversible."
+      )
+    )
+      return;
     try {
       await commandesAPI.delete(cmdId);
 
@@ -242,19 +337,29 @@ export default function CommandesPage() {
     }
   };
 
-  const handleModifierCommande = async (cmdId) => {
-    try {
-      await commandesAPI.update(cmdId, { statut: "Annulé" });
-
-      // Mettre à jour la liste locale
-      setCommandes((prevCommandes) =>
-        prevCommandes.map((cmd) =>
-          cmd._id === cmdId ? { ...cmd, statut: "Annulé" } : cmd
-        )
-      );
-    } catch (err) {
-      setError("Erreur lors de la modification: " + err.message);
+  const handleModifierCommande = (cmdId) => {
+    const cmdToEdit = commandes.find((cmd) => cmd._id === cmdId);
+    if (!cmdToEdit) {
+      setError("Commande introuvable pour modification.");
+      return;
     }
+    setNouvelleCommande({
+      _id: cmdToEdit._id,
+      client: cmdToEdit.client,
+      modele: cmdToEdit.modele || null,
+      tissu: cmdToEdit.tissu || null,
+      montant: cmdToEdit.montant,
+      avance: cmdToEdit.avance,
+      depense: cmdToEdit.depense || "", // Ajout du champ dépense
+      reste: cmdToEdit.reste,
+      debut: cmdToEdit.debut ? cmdToEdit.debut.split("T")[0] : "",
+      livraison: cmdToEdit.livraison ? cmdToEdit.livraison.split("T")[0] : "",
+      statut: cmdToEdit.statut,
+      description: cmdToEdit.description || "",
+      produit: cmdToEdit.produit || "",
+    });
+    setStep(1);
+    setShowModal(true);
   };
 
   // Filtrer les commandes selon le terme de recherche
@@ -271,8 +376,11 @@ export default function CommandesPage() {
   }
 
   return (
-    <div className=" bg-[url(./image/image2.png)] bg-cover relative min-h-screen font-sans">
-      <div class="absolute inset-0 bg-black opacity-40 flex items-center justify-center"></div>
+    <div className=" bg-[url(/image/image2.png)] bg-fixed bg-cover relative h-full overflow-auto   font-sans">
+      <div
+        class="absolute inset-0 bg-black opacity-40 h-auto   flex items-center justify-center"
+        style={{ height: "200vh" }}
+      ></div>
       <div className="absolute p-6 z-5 w-full h-full">
         {/* Header */}
         <div className="flex justify-between items-center">
@@ -319,7 +427,7 @@ export default function CommandesPage() {
         </div>
 
         {filteredCommandes.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 sm:grid-cols-1 gap-6 xl:grid-cols-2">
             {filteredCommandes.map((cmd) => {
               const joursRestants = Math.ceil(
                 (new Date(cmd.livraison) - new Date()) / (1000 * 60 * 60 * 24)
@@ -329,119 +437,158 @@ export default function CommandesPage() {
                   key={cmd._id}
                   className="bg-white rounded-2xl shadow-xl p-6 mt-10 border border-gray-200 hover:shadow-2xl transition duration-300"
                 >
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
+                  {/* Section images sur deux colonnes sans overlay noir */}
+                  <div className="grid grid-cols-2 gap-4 mb-6">
                     {cmd.modele && (
-                      <img
-                        src={`http://localhost:5000${cmd.modele}`}
-                        alt="modèle"
-                        className="w-20 h-20 rounded-xl object-cover shadow-md"
-                      />
+                      <div className="relative group">
+                        <img
+                          src={`http://localhost:5000${cmd.modele}`}
+                          alt="modèle"
+                          className="w-full h-40 rounded-xl object-cover shadow-md border-2 border-gray-200 group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 text-white text-xs px-2 py-1 rounded">
+                          Modèle
+                        </div>
+                      </div>
                     )}
                     {cmd.tissu && (
-                      <img
-                        src={`http://localhost:5000${cmd.tissu}`}
-                        alt="tissu"
-                        className="w-20 h-20 rounded-xl object-cover shadow-md"
-                      />
+                      <div className="relative group">
+                        <img
+                          src={`http://localhost:5000${cmd.tissu}`}
+                          alt="tissu"
+                          className="w-full h-40 rounded-xl object-cover shadow-md border-2 border-gray-200 group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-60 text-white text-xs px-2 py-1 rounded">
+                          Tissu
+                        </div>
+                      </div>
                     )}
-                    <div className="flex-1">
-                      <h2 className="font-bold text-xl text-black">
-                        {cmd.client}
-                      </h2>
-                      <p className="text-sm text-black">
-                        Début :{" "}
+                  </div>
+
+                  {/* Informations client et dates sur une ligne */}
+                  <div className="mb-6">
+                    <h2 className="font-bold text-xl text-black mb-3">
+                      {cmd.client}
+                    </h2>
+                    <div className="flex justify-between text-sm text-black">
+                      <p>
+                        <span className="font-semibold">Début : </span>
                         {cmd.debut
                           ? new Date(cmd.debut).toLocaleDateString("fr-FR")
-                          : "N/A"}{" "}
-                        <br />
-                        Livraison :{" "}
+                          : "N/A"}
+                      </p>
+                      <p>
+                        <span className="font-semibold">Livraison : </span>
                         {new Date(cmd.livraison).toLocaleDateString("fr-FR")}
                       </p>
                     </div>
                   </div>
-                  <div className="space-y-2 text-black">
-                    <p>
-                      <span className="font-semibold ">
-                        {" "}
-                        <i className="fas fa-coins text-yellow-500"></i> Total :
-                      </span>{" "}
-                      {parseFloat(cmd.montant).toLocaleString("fr-FR")} GNF
-                    </p>
-                    <p>
-                      <span className="font-semibold">
-                        {" "}
-                        <i className="fas fa-hand-holding-usd text-[#1A2E47]"></i>{" "}
-                        Avance :
-                      </span>{" "}
-                      {parseFloat(cmd.avance).toLocaleString("fr-FR")} GNF
-                    </p>
-                    <p className="flex items-center justify-between">
+
+                  {/* Section informations financières sur une ligne */}
+                  <div className="space-y-3 mb-6 text-black">
+                    <p className="flex justify-between">
                       <span>
-                        <span className="font-semibold">
-                          {" "}
-                          <i className="fas fa-wallet text-[#1A2E47]"></i> Reste
-                          :
-                        </span>{" "}
+                        <i className="fas fa-coins text-yellow-500 mr-2"></i>
+                        <span className="font-semibold">Total : </span>
+                        {parseFloat(cmd.montant).toLocaleString("fr-FR")} GNF
+                      </span>
+                      <span>
+                        <i className="fas fa-hand-holding-usd text-yellow-500 mr-2"></i>
+                        <span className="font-semibold">Avance : </span>
+                        {parseFloat(cmd.avance).toLocaleString("fr-FR")} GNF
+                      </span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>
+                        <i className="fas fa-money-bill-wave text-yellow-500 mr-2"></i>
+                        <span className="font-semibold">Dépense : </span>
+                        {parseFloat(cmd.depense || 0).toLocaleString(
+                          "fr-FR"
+                        )}{" "}
+                        GNF
+                      </span>
+                      <span>
+                        <i className="fas fa-wallet text-yellow-500 mr-2"></i>
+                        <span className="font-semibold">Reste : </span>
                         {parseFloat(cmd.reste).toLocaleString("fr-FR")} GNF
                       </span>
-                      {cmd.reste > 0 && (
-                        <button
-                          onClick={() => handlePaiementReste(cmd._id)}
-                          className="bg-yellow-500 text-white px-2 py-1 text-sm rounded-full hover:bg-green-600 transition-colors duration-200"
-                          title="Marquer le reste comme payé"
-                          disabled={loading}
-                        >
-                          <i className="fa fa-check"></i>
-                        </button>
-                      )}
                     </p>
-                    <p>
-                      <span className="font-semibold">
-                        {" "}
-                        <i className="fas fa-clock text-[#1A2E47]"></i> Jours
-                        restants :
-                      </span>{" "}
+                  </div>
+
+                  {/* Bouton de paiement et jours restants sur une ligne */}
+                  <div className="flex justify-between items-center mb-6">
+                    <p className="text-black">
+                      <i className="fas fa-clock text-black mr-2"></i>
+                      <span className="font-semibold">Jours restants : </span>
                       {joursRestants >= 0
                         ? `${joursRestants} jours`
                         : "Livraison dépassée"}
                     </p>
+                    {cmd.reste > 0 && (
+                      <button
+                        onClick={() => handlePaiementReste(cmd._id)}
+                        className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors duration-200 flex items-center justify-center"
+                        title="Marquer le reste comme payé"
+                        disabled={loading}
+                      >
+                        <i className="fa fa-check mr-2"></i> Payer le reste
+                      </button>
+                    )}
                   </div>
-                  <div className="mt-4">
-                    <p className="text-sm font-medium">
-                      <span className="font-semibold">Statut :</span>{" "}
-                      <span
-                        className={`px-3 py-1 rounded-full text-white text-xs font-semibold ${
-                          cmd.statut === "En cours"
-                            ? "bg-yellow-500"
-                            : cmd.statut === "Livré"
-                            ? "bg-green-600"
-                            : cmd.statut === "Annulé"
-                            ? "bg-red-600"
-                            : cmd.statut === "Payé"
-                            ? "bg-green-400"
-                            : "bg-gray-500"
-                        }`}
-                      >
-                        {cmd.statut}
-                      </span>
-                    </p>
-                    <div className="mt-4 flex space-x-2">
-                      <button
-                        onClick={() => handleModifierCommande(cmd._id)}
-                        className="bg-[#1A2E47] text-white px-2 py-1 text-sm rounded-full hover:bg-blue-600 transition-colors duration-200"
-                        title="Modifier la commande"
-                        disabled={loading}
-                      >
-                        <i className="fa fa-edit"></i>
-                      </button>
-                      <button
-                        onClick={() => handleAnnulerCommande(cmd._id)}
-                        className="bg-black text-white px-2 py-1 text-sm rounded-full hover:bg-red-600 transition-colors duration-200"
-                        title="Annuler la commande"
-                        disabled={loading}
-                      >
-                        <i className="fa fa-times"></i>
-                      </button>
+
+                  {/* Section statut et actions */}
+                  <div className="pt-4 border-t border-gray-200">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center">
+                        <span className="font-semibold mr-2">Statut :</span>
+                        <span
+                          className={`px-3 py-1.5 rounded-full text-white text-xs font-semibold ${
+                            cmd.statut === "En cours"
+                              ? "bg-yellow-500"
+                              : cmd.statut === "Livré"
+                              ? "bg-green-600"
+                              : cmd.statut === "Annulé"
+                              ? "bg-red-600"
+                              : cmd.statut === "Payé"
+                              ? "bg-green-400"
+                              : "bg-gray-500"
+                          }`}
+                        >
+                          {cmd.statut}
+                        </span>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex space-x-3">
+                        <button
+                          onClick={() => {
+                            setCommandeSelectionnee(cmd);
+                            setShowDetailsModal(true);
+                          }}
+                          className="text-black hover:text-blue-800 text-lg transition-colors duration-200"
+                          title={`Voir les détails du produit : ${
+                            cmd.produit || "Non spécifié"
+                          }`}
+                        >
+                          <i className="fas fa-eye"></i>
+                        </button>
+                        <button
+                          onClick={() => handleModifierCommande(cmd._id)}
+                          className="text-gray-700 hover:text-blue-800 text-lg transition-colors duration-200"
+                          title="Modifier la commande"
+                          disabled={loading}
+                        >
+                          <i className="fa fa-edit"></i>
+                        </button>
+                        <button
+                          onClick={() => handleAnnulerCommande(cmd._id)}
+                          className="text-gray-700 hover:text-red-700 text-lg transition-colors duration-200"
+                          title="Supprimer la commande"
+                          disabled={loading}
+                        >
+                          <i className="fa fa-trash"></i>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -467,7 +614,7 @@ export default function CommandesPage() {
             <p className="text-2xl font-bold text-amber-50">
               Aucune commande pour le moment.
             </p>
-            <p className="text-xl font-bold text-amber-50">
+            <p className="text-xl font-bold text-amber-50 mt-2">
               Cliquez sur "+ Nouvelle commande" pour commencer.
             </p>
           </div>
@@ -526,7 +673,7 @@ export default function CommandesPage() {
                           </option>
                         ))}
                       </select>
-                      <button
+                      {/* <button
                         type="button"
                         onClick={() => setShowNewClientInput(true)}
                         className="flex items-center justify-center bg-yellow-500 text-white p-3 rounded-lg shadow-sm hover:bg-yellow-600 transition duration-200"
@@ -543,9 +690,9 @@ export default function CommandesPage() {
                             clipRule="evenodd"
                           />
                         </svg>
-                      </button>
+                      </button> */}
                     </div>
-                    {showNewClientInput && (
+                    {/* {showNewClientInput && (
                       <div className="flex space-x-2 items-center">
                         <input
                           type="text"
@@ -562,7 +709,7 @@ export default function CommandesPage() {
                           Créer
                         </button>
                       </div>
-                    )}
+                    )} */}
                     {/* Ligne 2: Montant et Avance */}
                     <div className="flex space-x-4">
                       <input
@@ -579,6 +726,26 @@ export default function CommandesPage() {
                         name="avance"
                         placeholder="Avance (GNF)"
                         value={nouvelleCommande.avance}
+                        onChange={handleChange}
+                        className="flex-1 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-yellow-500 outline-none"
+                      />
+                    </div>
+                    {/* Ligne 2: Dépense et Nom du produit*/}
+                    <div className="flex space-x-4">
+                      <input
+                        type="number"
+                        name="depense"
+                        placeholder="Montant dépense (GNF)"
+                        value={nouvelleCommande.depense}
+                        onChange={handleChange}
+                        className="flex-1 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-yellow-500 outline-none"
+                        required
+                      />
+                      <input
+                        type="text"
+                        name="produit"
+                        placeholder="Nom du produit "
+                        value={nouvelleCommande.produit}
                         onChange={handleChange}
                         className="flex-1 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-yellow-500 outline-none"
                       />
@@ -604,10 +771,10 @@ export default function CommandesPage() {
                     <div className="flex space-x-4 items-end">
                       <textarea
                         name="description"
-                        placeholder="Description de la commande (détails, mesures, etc.)"
+                        placeholder="Description dépense"
                         value={nouvelleCommande.description}
                         onChange={handleChange}
-                        className="flex-1 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-yellow-500 outline-none resize-none"
+                        className="flex-1 p-3 border  border-gray-200 rounded-lg focus:ring-2 focus:ring-yellow-500 outline-none resize-none"
                         rows="2"
                       />
                       <select
@@ -618,7 +785,7 @@ export default function CommandesPage() {
                       >
                         <option>En cours</option>
                         <option>En attente</option>
-                        <option>Livré</option>
+                        <option>Terminé</option>
                         <option>Annulé</option>
                       </select>
                     </div>
@@ -644,7 +811,11 @@ export default function CommandesPage() {
                         </label>
                         {nouvelleCommande.modele ? (
                           <img
-                            src={URL.createObjectURL(nouvelleCommande.modele)}
+                            src={
+                              typeof nouvelleCommande.modele === "string"
+                                ? `http://localhost:5000${nouvelleCommande.modele}`
+                                : URL.createObjectURL(nouvelleCommande.modele)
+                            }
                             alt="Aperçu du modèle"
                             className="w-48 h-48 rounded-lg object-cover shadow-inner"
                           />
@@ -709,7 +880,11 @@ export default function CommandesPage() {
                         </label>
                         {nouvelleCommande.tissu ? (
                           <img
-                            src={URL.createObjectURL(nouvelleCommande.tissu)}
+                            src={
+                              typeof nouvelleCommande.tissu === "string"
+                                ? `http://localhost:5000${nouvelleCommande.tissu}`
+                                : URL.createObjectURL(nouvelleCommande.tissu)
+                            }
                             alt="Aperçu du tissu"
                             className="w-48 h-48 rounded-lg object-cover shadow-inner"
                           />
@@ -782,6 +957,331 @@ export default function CommandesPage() {
                   </>
                 )}
               </form>
+            </div>
+          </div>
+        )}
+
+        {showDetailsModal && commandeSelectionnee && (
+          <div className="fixed inset-0 bg-gray-900/80 backdrop-blur-sm flex justify-center items-start p-4 z-50 overflow-y-auto py-8">
+            <div className="bg-gradient-to-br from-white to-gray-50 p-6 rounded-3xl shadow-2xl w-full max-w-4xl transform scale-100 transition-transform duration-300 border border-gray-200">
+              {/* En-tête avec titre et bouton de fermeture */}
+              <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-800">
+                    Détails de la commande
+                  </h2>
+                  <p className="text-gray-500 mt-1">Informations complètes</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowDetailsModal(false);
+                    setCommandeSelectionnee(null);
+                  }}
+                  className="text-gray-400 hover:text-red-500 transition duration-200 bg-gray-100 hover:bg-red-50 p-2 rounded-full"
+                >
+                  <svg
+                    className="h-6 w-6"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Colonne 1: Informations principales */}
+                <div className="md:col-span-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Informations client */}
+                    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                      <h3 className="text-md font-semibold text-gray-700 mb-3 flex items-center">
+                        <svg
+                          className="w-4 h-4 mr-2 text-blue-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                          />
+                        </svg>
+                        Client
+                      </h3>
+                      <p className="text-gray-800 font-medium text-lg">
+                        {commandeSelectionnee.client}
+                      </p>
+                    </div>
+
+                    {/* Statut */}
+                    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                      <h3 className="text-md font-semibold text-gray-700 mb-3 flex items-center">
+                        <svg
+                          className="w-4 h-4 mr-2 text-indigo-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        Statut
+                      </h3>
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          commandeSelectionnee.statut === "En cours"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : commandeSelectionnee.statut === "Livré"
+                            ? "bg-green-100 text-green-800"
+                            : commandeSelectionnee.statut === "Annulé"
+                            ? "bg-red-100 text-red-800"
+                            : commandeSelectionnee.statut === "Payé"
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-gray-100 text-gray-800"
+                        }`}
+                      >
+                        {commandeSelectionnee.statut}
+                      </span>
+                    </div>
+
+                    {/* Informations de dates */}
+                    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 md:col-span-2">
+                      <h3 className="text-md font-semibold text-gray-700 mb-3 flex items-center">
+                        <svg
+                          className="w-4 h-4 mr-2 text-purple-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                          />
+                        </svg>
+                        Dates
+                      </h3>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-500 mb-1">Début</p>
+                          <p className="font-medium">
+                            {commandeSelectionnee.debut
+                              ? new Date(
+                                  commandeSelectionnee.debut
+                                ).toLocaleDateString("fr-FR")
+                              : "N/A"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500 mb-1">
+                            Livraison
+                          </p>
+                          <p className="font-medium">
+                            {new Date(
+                              commandeSelectionnee.livraison
+                            ).toLocaleDateString("fr-FR")}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Informations financières */}
+                    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 md:col-span-2">
+                      <h3 className="text-md font-semibold text-gray-700 mb-3 flex items-center">
+                        <svg
+                          className="w-4 h-4 mr-2 text-green-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        Finances
+                      </h3>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="bg-blue-50 p-3 rounded-lg">
+                          <p className="text-xs text-blue-700 mb-1">Total</p>
+                          <p className="text-md font-bold text-blue-900">
+                            {parseFloat(
+                              commandeSelectionnee.montant
+                            ).toLocaleString("fr-FR")}{" "}
+                            GNF
+                          </p>
+                        </div>
+                        <div className="bg-green-50 p-3 rounded-lg">
+                          <p className="text-xs text-green-700 mb-1">Avance</p>
+                          <p className="text-md font-bold text-green-900">
+                            {parseFloat(
+                              commandeSelectionnee.avance
+                            ).toLocaleString("fr-FR")}{" "}
+                            GNF
+                          </p>
+                        </div>
+                        <div className="bg-yellow-50 p-3 rounded-lg">
+                          <p className="text-xs text-yellow-700 mb-1">
+                            Dépense
+                          </p>
+                          <p className="text-md font-bold text-yellow-900">
+                            {parseFloat(
+                              commandeSelectionnee.depense || 0
+                            ).toLocaleString("fr-FR")}{" "}
+                            GNF
+                          </p>
+                        </div>
+                        <div className="bg-red-50 p-3 rounded-lg">
+                          <p className="text-xs text-red-700 mb-1">Reste</p>
+                          <p className="text-md font-bold text-red-900">
+                            {parseFloat(
+                              commandeSelectionnee.reste
+                            ).toLocaleString("fr-FR")}{" "}
+                            GNF
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Informations supplémentaires */}
+                    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 md:col-span-2">
+                      <h3 className="text-md font-semibold text-gray-700 mb-3 flex items-center">
+                        <svg
+                          className="w-4 h-4 mr-2 text-gray-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                        Détails supplémentaires
+                      </h3>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-500 mb-1">Produit</p>
+                          <p className="font-medium">
+                            {commandeSelectionnee.produit || "Non spécifié"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500 mb-1">
+                            Description
+                          </p>
+                          <p
+                            className="font-medium truncate"
+                            title={
+                              commandeSelectionnee.description ||
+                              "Aucune description"
+                            }
+                          >
+                            {commandeSelectionnee.description ||
+                              "Aucune description"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Colonne 2: Images */}
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                  <h3 className="text-md font-semibold text-gray-700 mb-3 flex items-center">
+                    <svg
+                      className="w-4 h-4 mr-2 text-pink-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                      />
+                    </svg>
+                    Images
+                  </h3>
+                  <div className="space-y-4">
+                    {commandeSelectionnee.modele && (
+                      <div>
+                        <p className="text-sm text-gray-500 mb-2">Modèle</p>
+                        <div className="relative group overflow-hidden rounded-xl">
+                          <img
+                            src={`http://localhost:5000${commandeSelectionnee.modele}`}
+                            alt="Modèle"
+                            className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {commandeSelectionnee.tissu && (
+                      <div>
+                        <p className="text-sm text-gray-500 mb-2">Tissu</p>
+                        <div className="relative group overflow-hidden rounded-xl">
+                          <img
+                            src={`http://localhost:5000${commandeSelectionnee.tissu}`}
+                            alt="Tissu"
+                            className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {!commandeSelectionnee.modele &&
+                      !commandeSelectionnee.tissu && (
+                        <div className="text-center py-6 text-gray-400">
+                          <svg
+                            className="w-10 h-10 mx-auto mb-2"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                            />
+                          </svg>
+                          <p className="text-sm">Aucune image disponible</p>
+                        </div>
+                      )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Boutons d'action */}
+              <div className="flex justify-end space-x-3 mt-6 pt-5 border-t border-gray-200">
+                <button
+                  onClick={() => {
+                    setShowDetailsModal(false);
+                    setCommandeSelectionnee(null);
+                  }}
+                  className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors duration-200 text-sm"
+                >
+                  Fermer
+                </button>
+              </div>
             </div>
           </div>
         )}

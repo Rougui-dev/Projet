@@ -31,6 +31,10 @@ const commandeSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  depense: {
+    type: Number,
+    default: 0,
+  },
   reste: {
     type: Number,
     default: function() {
@@ -50,6 +54,11 @@ const commandeSchema = new mongoose.Schema({
     default: 'En cours'
   },
   description: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  produit: {
     type: String,
     trim: true,
     default: ''

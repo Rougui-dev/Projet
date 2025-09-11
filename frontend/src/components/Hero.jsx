@@ -53,7 +53,7 @@ export const HeroConnexion = () => {
       <div className="absolute w-full h-full bg-black opacity-40"></div>
       <div className="absolute text-white text-center flex flex-col justify-center items-center gap-5" style={{top: '50%', left: '50%', transform: 'translate(-50%, -50%)'}}>
         <h1 className=" font-bold text-2xl">Connexion</h1>
-        <p className="text-lg">Connectez-vous pour accéder à SuperCouture</p>
+        <p className="text-lg">Heureux de vous revoir ! Accédez à vos projets et créations.</p>
       </div>
     </div>
   );

@@ -11,6 +11,8 @@ import MainLayout from "./components/MainLayout";
 import Dashboard from "./pages/Dashboard";
 import Clients from "./pages/Clients";
 import Commandes from "./pages/Commandes";
+import Comptabilite from "./pages/Comptabilite";
+import Parametres from "./pages/Parametres";
 
 function App() {
   const location = useLocation();
@@ -50,6 +52,16 @@ function App() {
         <Route path="/commandes" element={
           <MainLayout>
             <Commandes />
+          </MainLayout>
+        } />
+        <Route path="/Comptabilite" element={
+          <MainLayout>
+            <Comptabilite />
+          </MainLayout>
+        } />
+        <Route path="/Parametres" element={
+          <MainLayout>
+            <Parametres />
           </MainLayout>
         } />
         
